@@ -3,7 +3,7 @@ require('dotenv').config();
 const express = require('express');
 const cors = require('cors');
 
-const { MongoClient } = require('mongodb');
+const { MongoClient, ObjectId } = require('mongodb');
 
 const app = express()
 const port = process.env.PORT || 5000;
@@ -25,11 +25,57 @@ app.get('/', (req, res) => {
 const run = async () => {
     try {
         await client.connect();
+        const db = client.db('wanderlast');
+        const destinationCollection = db.collection('destinations')
+
+        app.post('/destinations', async (req, res) => {
+            const destinationData = req.body;
+            console.log(destinationData);
+            const result = await destinationCollection.insertOne(destinationData);
+            res.json(result);
+        })
+
+        app.get('/destinations', async (req, res) => {
+
+            const result = await destinationCollection.find().toArray();
+            res.send(result)
+        })
+
+        app.get('/destinations/:id', async (req, res) => {
+            const { id } = req.params;
+
+            if (!ObjectId.isValid(id)) {
+                return res.status(400).send({ message: "Invalid ID format" });
+            }
+
+            const result = await destinationCollection.findOne({ _id: new ObjectId(id) });
+            res.send(result);
+        });
+
+        app.patch('/destinations/:id', async (req, res) => {
+            const { id } = req.params;
+            if (!ObjectId.isValid(id)) {
+                return res.status(400).send({ message: 'Invalid ID format' });
+            }
+            const { _id, ...updatedData } = req.body;
+            const result = await destinationCollection.updateOne(
+                { _id: new ObjectId(id) },
+                { $set: updatedData }
+            );
+            res.send(result);
+        });
+
+        app.delete('/destinations/:id', async (req, res) => {
+            const { id } = req.params;
+            if (!ObjectId.isValid(id)) {
+                return res.status(400).send({ message: 'Invalid ID format' });
+            }
+            const result = await destinationCollection.deleteOne({_id: new ObjectId(id)});
+            res.send(result);
+        })
+
         await client.db('admin').command({ ping: 1 });
         console.log('You successfully connected to MongoDB!');
-
-
-
 
     } catch (err) {
         console.dir(err);
