@@ -4,6 +4,7 @@ const express = require('express');
 const cors = require('cors');
 
 const { MongoClient, ObjectId } = require('mongodb');
+const { createRemoteJWKSet, jwtVerify } = require('jose-cjs');
 
 const app = express()
 const port = process.env.PORT || 5000;
@@ -20,6 +21,36 @@ app.get('/', (req, res) => {
     res.send("Server is ruuning fine!")
 
 })
+
+const JWKS = createRemoteJWKSet(
+    new URL('http://localhost:3000/api/auth/jwks')
+)
+
+const verifyToken = async (req, res, next) => {
+    const authHeader = req?.headers.authorization
+    if (!authHeader) {
+        res.status(401).json({ message: "Unauthorized" })
+    }
+
+    const token = authHeader.split(" ")[1];
+    if (!token) {
+        res.status(401).json({ message: "Unauthorized" })
+    }
+
+    try {
+        const { payload } = await jwtVerify(token, JWKS);
+        console.log(payload);
+        next()
+    } catch (error) {
+        return res.status(403).json({ message: "Forbidden" })
+    }
+
+
+
+
+
+
+}
 
 
 const run = async () => {
@@ -42,7 +73,7 @@ const run = async () => {
             res.send(result)
         })
 
-        app.get('/destinations/:id', async (req, res) => {
+        app.get('/destinations/:id', verifyToken, async (req, res) => {
             const { id } = req.params;
 
             if (!ObjectId.isValid(id)) {
@@ -93,10 +124,10 @@ const run = async () => {
             if (!ObjectId.isValid(bookingID)) {
                 return res.status(400).send({ message: 'Invalid ID format' });
             }
-            const result = await bookingCollection.deleteOne({_id: new ObjectId(bookingID)})
+            const result = await bookingCollection.deleteOne({ _id: new ObjectId(bookingID) })
             res.send(result);
         })
-        
+
 
         await client.db('admin').command({ ping: 1 });
         console.log('You successfully connected to MongoDB!');
