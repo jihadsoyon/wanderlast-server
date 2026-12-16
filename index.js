@@ -26,7 +26,8 @@ const run = async () => {
     try {
         await client.connect();
         const db = client.db('wanderlast');
-        const destinationCollection = db.collection('destinations')
+        const destinationCollection = db.collection('destinations');
+        const bookingCollection = db.collection('bookings')
 
         app.post('/destinations', async (req, res) => {
             const destinationData = req.body;
@@ -70,9 +71,32 @@ const run = async () => {
             if (!ObjectId.isValid(id)) {
                 return res.status(400).send({ message: 'Invalid ID format' });
             }
-            const result = await destinationCollection.deleteOne({_id: new ObjectId(id)});
+            const result = await destinationCollection.deleteOne({ _id: new ObjectId(id) });
             res.send(result);
         })
+
+        app.post('/bookings', async (req, res) => {
+            const bookingData = req.body;
+            const result = await bookingCollection.insertOne(bookingData)
+            res.send(result);
+        })
+
+        app.get('/bookings/:userID', async (req, res) => {
+            const { userID } = req.params;
+            const result = await bookingCollection.find({ userID: userID }).toArray();
+            res.send(result);
+
+        })
+
+        app.delete('/bookings/:bookingID', async (req, res) => {
+            const { bookingID } = req.params;
+            if (!ObjectId.isValid(bookingID)) {
+                return res.status(400).send({ message: 'Invalid ID format' });
+            }
+            const result = await bookingCollection.deleteOne({_id: new ObjectId(bookingID)})
+            res.send(result);
+        })
+        
 
         await client.db('admin').command({ ping: 1 });
         console.log('You successfully connected to MongoDB!');
