@@ -106,20 +106,20 @@ const run = async () => {
             res.send(result);
         })
 
-        app.post('/bookings', async (req, res) => {
+        app.post('/bookings', verifyToken, async (req, res) => {
             const bookingData = req.body;
             const result = await bookingCollection.insertOne(bookingData)
             res.send(result);
         })
 
-        app.get('/bookings/:userID', async (req, res) => {
+        app.get('/bookings/:userID', verifyToken, async (req, res) => {
             const { userID } = req.params;
             const result = await bookingCollection.find({ userID: userID }).toArray();
             res.send(result);
 
         })
 
-        app.delete('/bookings/:bookingID', async (req, res) => {
+        app.delete('/bookings/:bookingID', verifyToken, async (req, res) => {
             const { bookingID } = req.params;
             if (!ObjectId.isValid(bookingID)) {
                 return res.status(400).send({ message: 'Invalid ID format' });
